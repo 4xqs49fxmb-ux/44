@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PE Quiz Practice</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1000px;
+      margin: 20px auto;
+      line-height: 1.6;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .desc {
+      font-size: 0.95rem;
+      color: #444;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    #timer {
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.2rem;
+      margin-bottom: 15px;
+    }
+    .question {
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+    .question.correct {
+      border-color: #3c9f40;
+      background-color: #e7f8e8;
+    }
+    .question.incorrect {
+      border-color: #d9534f;
+      background-color: #fdeaea;
+    }
+    .q-title {
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .options label {
+      display: block;
+      margin: 3px 0;
+      cursor: pointer;
+    }
+    .feedback {
+      font-size: 0.9rem;
+      margin-top: 4px;
+      color: #333;
+    }
+    .controls {
+      margin: 20px 0;
+      text-align: center;
+    }
+    button {
+      margin: 0 8px;
+      padding: 8px 16px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    #result {
+      margin-top: 10px;
+      font-weight: bold;
+      text-align: center;
+      font-size: 1.1rem;
+    }
+    #quiz {
+      display: none; /* 題目一開始先隱藏，按 Start 後才出現 */
+    }
+  </style>
+</head>
+<body>
+  <h1>PE Quiz Practice</h1>
+  <div class="desc">
+    Click "Start Quiz" to begin.<br>
+    Answer 50 questions, then click "Submit Answers" to check your score.
+  </div>
+
+  <div id="timer">Time left: -- s</div>
+
+  <div class="controls">
+    <button id="startQuiz">Start Quiz</button>
+    <button id="checkScore" disabled>Submit Answers</button>
+    <button id="resetQuiz" disabled>Reset</button>
+    <div id="result"></div>
+  </div>
+
+  <div id="quiz"></div>
+
+  <script>
+    // ================== CONFIG ==================
+    // Time limit in seconds (you can change this)
+    const TIME_LIMIT = 900; // 900s = 15 minutes
+    // ============================================
+
+    const questions = [
+      {
+        text: "1. 運動處方的核心精神是什麼？",
+        options: [
+          "A. 每個人都做一樣的運動內容",
+          "B. 依個人狀況與反應調整運動內容的過程",
+          "C. 只強調運動強度越大越好",
+          "D. 只為比賽選手設計的運動計畫"
+        ]
+      },
+      {
+        text: "2. 下列哪一項「不是」運動處方的主要目的？",
+        options: [
+          "A. 增進體適能",
+          "B. 促進健康",
+          "C. 降低慢性疾病危險因子",
+          "D. 讓人盡量少動以節省體力"
+        ]
+      },
+      {
+        text: "3. 下列何者為運動處方「超負荷原則」的正確說明？",
+        options: [
+          "A. 強度永遠固定不變",
+          "B. 強度應低於日常活動",
+          "C. 運動強度需高於平日活動並逐漸增加",
+          "D. 只要時間拉長就不必調整強度"
+        ]
+      },
+      {
+        text: "4. 依照超負荷原則，下列哪一項可以用來調整運動強度？",
+        options: [
+          "A. 運動時穿的衣服顏色",
+          "B. 反覆次數與運動時間",
+          "C. 運動場地是否室內",
+          "D. 運動是否有音樂"
+        ]
+      },
+      {
+        text: "5. 運動處方的「特殊性原則」主要強調：",
+        options: [
+          "A. 只要流汗就好，形式不重要",
+          "B. 不同運動對身體能力的影響不同",
+          "C. 只要做重量訓練就能兼顧所有體適能",
+          "D. 只要做伸展就能提升心肺適能"
+        ]
+      },
+      {
+        text: "6. 想要增進「心肺適能」，較適合的運動是：",
+        options: [
+          "A. 仰臥起坐",
+          "B. 重量訓練",
+          "C. 跑步或游泳",
+          "D. 單純拉筋伸展"
+        ]
+      },
+      {
+        text: "7. 想要改善「柔軟度」，較適合的項目是：",
+        options: [
+          "A. 重量訓練",
+          "B. 有氧舞蹈",
+          "C. 肌群伸展活動",
+          "D. 短跑訓練"
+        ]
+      },
+      {
+        text: "8. 健康體適能不包含下列何者？",
+        options: [
+          "A. 心肺適能",
+          "B. 肌肉適能",
+          "C. 柔軟度",
+          "D. 投籃命中率"
+        ]
+      },
+      {
+        text: "9. 有氧運動的特徵為：",
+        options: [
+          "A. 運動時氧氣供應充足",
+          "B. 運動時完全不需要氧氣",
+          "C. 只有短時間爆發力運動才算",
+          "D. 一定要在水中進行"
+        ]
+      },
+      {
+        text: "10. 下列何者較屬「有氧運動」？",
+        options: [
+          "A. 100 公尺短跑",
+          "B. 200 公尺短跑",
+          "C. 快走或慢跑",
+          "D. 一瞬間的立定跳遠"
+        ]
+      },
+      {
+        text: "11. 下列何者較屬「無氧運動」？",
+        options: [
+          "A. 快走",
+          "B. 有氧舞蹈",
+          "C. 100 公尺短跑",
+          "D. 30 分鐘慢跑"
+        ]
+      },
+      {
+        text: "12. 心肺耐力主要代表下列哪個系統的功能優劣？",
+        options: [
+          "A. 消化與排泄系統",
+          "B. 肺呼吸、心臟與血液循環系統",
+          "C. 骨骼與關節系統",
+          "D. 神經與感覺系統"
+        ]
+      },
+      {
+        text: "13. 田徑中距離跑在奧運、亞運正式項目通常指：",
+        options: [
+          "A. 100 公尺與 200 公尺",
+          "B. 400 公尺與 800 公尺",
+          "C. 800 公尺與 1500 公尺",
+          "D. 1500 公尺與 5000 公尺"
+        ]
+      },
+      {
+        text: "14. 中距離跑主要挑戰的體適能要素是：",
+        options: [
+          "A. 柔軟度",
+          "B. 速度耐力",
+          "C. 平衡感",
+          "D. 靜態肌力"
+        ]
+      },
+      {
+        text: "15. 「跳遠」在田徑中主要是什麼性質的項目？",
+        options: [
+          "A. 克服垂直障礙的高越項目",
+          "B. 克服水平障礙的遠度項目",
+          "C. 以時間長短計算成績的項目",
+          "D. 只評比助跑速度的項目"
+        ]
+      },
+      {
+        text: "16. 800 公尺中距離跑的起跑方式為：",
+        options: [
+          "A. 蹲踞式起跑，不分道",
+          "B. 蹲踞式起跑，分道",
+          "C. 站立式起跑，不分道",
+          "D. 站立式起跑，分道"
+        ]
+      },
+      {
+        text: "17. 1500 公尺中距離跑的起跑方式為：",
+        options: [
+          "A. 站立式弧線起跑，不分道",
+          "B. 站立式分道起跑",
+          "C. 蹲踞式分道起跑",
+          "D. 蹲踞式弧線起跑"
+        ]
+      },
+      {
+        text: "18. 800 公尺比賽選手分道起跑後，何時可以「搶跑道」？",
+        options: [
+          "A. 一起跑就立刻搶道",
+          "B. 通過第一彎道搶道標誌後才能搶跑道",
+          "C. 進入最後 100 公尺時才可搶道",
+          "D. 完成第一圈後才可搶道"
+        ]
+      },
+      {
+        text: "19. 1500 公尺中距離跑在起跑後搶跑道的規則為：",
+        options: [
+          "A. 必須全程分道跑",
+          "B. 只能在最後一圈搶道",
+          "C. 起跑後即可搶跑道",
+          "D. 不得搶跑道"
+        ]
+      },
+      {
+        text: "20. 關於 800 公尺與 1500 公尺「中間跑」配速，下列何者較符合敘述？",
+        options: [
+          "A. 800 公尺每 400 公尺約 70–80 秒",
+          "B. 1500 公尺每 400 公尺約 30–40 秒",
+          "C. 800 公尺每 400 公尺約 120–150 秒",
+          "D. 1500 公尺配速與 800 公尺完全相同"
+        ]
+      },
+      {
+        text: "21. 挺身式跳遠空中動作中，下列何者為正確描述？",
+        options: [
+          "A. 起跳後雙腿立刻前伸坐姿落地",
+          "B. 擺動腿膝關節放鬆伸展，小腿自然向下，小幅後屈",
+          "C. 雙臂固定不動以減少晃動",
+          "D. 起跳腿與擺動腿保持分開不必靠攏"
+        ]
+      },
+      {
+        text: "22. 跳遠助跑道長度規定中，下列何者正確？",
+        options: [
+          "A. 助跑線最短 20 公尺",
+          "B. 著地區長度至少 5 公尺",
+          "C. 助跑線最短應有 40 公尺",
+          "D. 起跳板至著地區遠端距離至少 5 公尺"
+        ]
+      },
+      {
+        text: "23. 跳遠規則中，起跳板至著地區遠端的距離至少為：",
+        options: [
+          "A. 5 公尺",
+          "B. 8 公尺",
+          "C. 10 公尺",
+          "D. 12 公尺"
+        ]
+      },
+      {
+        text: "24. 仰式游泳（背泳）的特徵為：",
+        options: [
+          "A. 身體俯臥，雙腿交替踢水",
+          "B. 身體背部朝下，雙腿交替踢水",
+          "C. 身體側身，雙腿剪刀踢",
+          "D. 身體直立，原地踩水"
+        ]
+      },
+      {
+        text: "25. 仰泳蹬牆出發時，正確的姿勢為：",
+        options: [
+          "A. 雙手抱膝，蜷縮前進",
+          "B. 雙手自然下垂，靠腳用力蹬牆",
+          "C. 雙手伸直於後腦，保持身體成一直線前進",
+          "D. 單手前伸，單手後擺，加強旋轉"
+        ]
+      },
+      {
+        text: "26. 仰泳踢水時，下列哪項是正確觀念？",
+        options: [
+          "A. 由小腿帶動大腿，用力甩膝",
+          "B. 膝蓋應高高露出水面",
+          "C. 踢水幅度約 1 公尺越大越好",
+          "D. 由大腿帶動小腿，腳掌向上踢水"
+        ]
+      },
+      {
+        text: "27. 仰泳划手入水時，手部的動作為：",
+        options: [
+          "A. 由大拇指先入水",
+          "B. 手掌先平拍入水",
+          "C. 由小指先入水",
+          "D. 手肘先入水"
+        ]
+      },
+      {
+        text: "28. 仰泳划手時，肩膀應如何配合？",
+        options: [
+          "A. 肩膀保持完全不動",
+          "B. 肩膀隨手臂側轉以減少阻力",
+          "C. 肩膀向前聳起以增加力量",
+          "D. 肩膀向後縮緊避免旋轉"
+        ]
+      },
+      {
+        text: "29. 仰泳踢水幅度約以多少上下距離較適當？",
+        options: [
+          "A. 約 10 公分",
+          "B. 約 30 公分",
+          "C. 約 50 公分",
+          "D. 超過 1 公尺"
+        ]
+      },
+      {
+        text: "30. 仰泳比賽規則中，自出發到轉身期間，選手應保持：",
+        options: [
+          "A. 背部朝上，身體縱軸可滾動但不得超過水平 90 度",
+          "B. 可以完全翻成趴姿游完全程",
+          "C. 必須完全仰躺不准有任何滾動",
+          "D. 可以側身 180 度自由翻轉"
+        ]
+      },
+      {
+        text: "31. 正式游泳比賽中，仰式項目預備口令「Take your marks」通常使用哪一種語言？",
+        options: [
+          "A. 中文",
+          "B. 英文",
+          "C. 法文",
+          "D. 任一語言皆可"
+        ]
+      },
+      {
+        text: "32. 一場游泳比賽中，關於裁判配置，下列何者正確？",
+        options: [
+          "A. 裁判長 1 名，姿勢檢查員 2 人",
+          "B. 裁判長 1 名，姿勢檢查員 4 人",
+          "C. 裁判長 2 名，姿勢檢查員 4 人",
+          "D. 裁判長 1 名，姿勢檢查員 6 人"
+        ]
+      },
+      {
+        text: "33. 排球正面扣球起跳時，產生向上力量的關鍵是：",
+        options: [
+          "A. 只靠手臂揮動",
+          "B. 只靠單腳起跳",
+          "C. 併腿屈膝蹲跳並用雙腳用力蹬地",
+          "D. 身體完全不彎曲直接跳起"
+        ]
+      },
+      {
+        text: "34. 排球第一時間快攻的共同特徵為：",
+        options: [
+          "A. 助跑距離很長、起跳時間慢",
+          "B. 助跑距離約 3 公尺、起跳時間快",
+          "C. 適合身材矮小、速度慢的球員",
+          "D. 通常站在網邊原地起跳"
+        ]
+      },
+      {
+        text: "35. A 式快攻時，扣球者與舉球員的相對位置為：",
+        options: [
+          "A. 舉球員側邊約 1 公尺處起跳",
+          "B. 舉球員正前方 3 公尺起跳",
+          "C. 舉球員身後 3 公尺起跳",
+          "D. 舉球員側邊約 3 公尺起跳"
+        ]
+      },
+      {
+        text: "36. C 式快攻與 A 式快攻最大的差異為：",
+        options: [
+          "A. 助跑距離長度完全不同",
+          "B. C 式在身後約 1 公尺起跳，與 A 式方向相反",
+          "C. C 式比 A 式慢很多",
+          "D. C 式只適用後排球員"
+        ]
+      },
+      {
+        text: "37. 第三時間「高長球扣球」的特點為：",
+        options: [
+          "A. 球路很低、緊貼球網",
+          "B. 球高弧線、距離長，擊球點離網約 1.5 公尺",
+          "C. 只適合身高較矮球員",
+          "D. 必須原地不助跑扣球"
+        ]
+      },
+      {
+        text: "38. 排球扣球落地時，正確的動作為：",
+        options: [
+          "A. 單腳落地保持帥氣",
+          "B. 先一腳再一腳落地",
+          "C. 雙腳同時落地",
+          "D. 任意落地方式皆可"
+        ]
+      },
+      {
+        text: "39. 排球場地中，攻擊線位置為：",
+        options: [
+          "A. 從中心線向後 1 公尺處",
+          "B. 從中心線向後 2 公尺處",
+          "C. 從中心線向後 3 公尺處",
+          "D. 從底線向前 3 公尺處"
+        ]
+      },
+      {
+        text: "40. 後排球員進行進攻性扣球時，下列何者為規定？",
+        options: [
+          "A. 起跳時腳可以踩過攻擊線",
+          "B. 起跳時腳不得踏及或踏越攻擊線",
+          "C. 起跳與落地都不得進入前區",
+          "D. 不得從後排進行任何進攻擊球"
+        ]
+      },
+      {
+        text: "41. 自由球員在前排以手指做高手傳球後，其隊友在何種情況下不得進行進攻性扣球？",
+        options: [
+          "A. 球仍完全高於球網上沿",
+          "B. 球已低於球網下緣",
+          "C. 球在對方場內",
+          "D. 球在本方後排區域"
+        ]
+      },
+      {
+        text: "42. 羽球計分制度自 2006 年起之主要改變為：",
+        options: [
+          "A. 改為 11 分制，發球得分",
+          "B. 改為 15 分制，落地得分",
+          "C. 改為 21 分制，落地得分",
+          "D. 改為 31 分制，落地得分"
+        ]
+      },
+      {
+        text: "43. 現行羽球比賽常見的賽制為：",
+        options: [
+          "A. 一戰定勝負",
+          "B. 三戰兩勝制",
+          "C. 五戰三勝制",
+          "D. 七戰四勝制"
+        ]
+      },
+      {
+        text: "44. 正手切球的引拍動作與哪一種技術的動作路徑最相似？",
+        options: [
+          "A. 放網球",
+          "B. 高遠球與殺球",
+          "C. 挑短球",
+          "D. 發短球"
+        ]
+      },
+      {
+        text: "45. 正反手挑球中，被動性挑球主要目的為：",
+        options: [
+          "A. 立即結束回合",
+          "B. 將對手逼至前場",
+          "C. 爭取回防準備時間並拖慢對手節奏",
+          "D. 提高球速讓自己更難防守"
+        ]
+      },
+      {
+        text: "46. 正手挑球引拍時，身體準備姿勢為：",
+        options: [
+          "A. 重心在左腳，上半身後仰",
+          "B. 重心往右腳前傾，膝微彎，上半身前傾",
+          "C. 重心平均在雙腳，身體挺直不動",
+          "D. 跳起來在空中完成引拍"
+        ]
+      },
+      {
+        text: "47. 正手挑球擊球瞬間，較適合的擊球點位置為：",
+        options: [
+          "A. 頭頂上方",
+          "B. 胸口高度",
+          "C. 腰部與右膝蓋之間",
+          "D. 腳踝附近"
+        ]
+      },
+      {
+        text: "48. 關於「正手切球」下列敘述何者「錯誤」？",
+        options: [
+          "A. 引拍動作與高遠球、殺球類似",
+          "B. 差別主要在力量、速度、位置與時間",
+          "C. 揮拍過程應不中斷並有後續緩衝",
+          "D. 揮拍時把球拍停在擊球點，不需緩衝"
+        ]
+      },
+      {
+        text: "49. 羽球雙打發球時，下列何者正確？",
+        options: [
+          "A. 發球與接發球者以外之球員不得移動",
+          "B. 只要不妨礙視線，雙方球員可站在己方場內任何位置",
+          "C. 所有人都必須站在底線附近",
+          "D. 只有發球者可以站在界線上"
+        ]
+      },
+      {
+        text: "50. 羽球比賽中，下列何種情況「不」屬於犯規？",
+        options: [
+          "A. 以球拍或身體觸碰球網",
+          "B. 以球拍或身體侵入對方場內",
+          "C. 同一次揮拍中，球同時碰到拍框與拍線一次",
+          "D. 同一球員明顯連續揮拍兩次擊球"
+        ]
+      }
+    ];
+
+    const answers = [
+      "B","D","C","B","B","C","C","D","A","C",
+      "C","B","C","B","B","D","A","B","C","A",
+      "B","C","C","B","C","D","C","B","C","A",
+      "B","B","C","B","A","B","B","C","C","B",
+      "A","C","B","B","C","B","C","D","B","C"
+    ];
+
+    const quizContainer = document.getElementById("quiz");
+    const timerDiv = document.getElementById("timer");
+    const startBtn = document.getElementById("startQuiz");
+    const checkBtn = document.getElementById("checkScore");
+    const resetBtn = document.getElementById("resetQuiz");
+    const resultDiv = document.getElementById("result");
+
+    let timerId = null;
+    let timeLeft = TIME_LIMIT;
+    let quizStarted = false;
+
+    function renderQuiz() {
+      quizContainer.innerHTML = "";
+      questions.forEach((q, index) => {
+        const qDiv = document.createElement("div");
+        qDiv.className = "question";
+        qDiv.dataset.index = index;
+
+        const title = document.createElement("div");
+        title.className = "q-title";
+        title.textContent = q.text;
+        qDiv.appendChild(title);
+
+        const optsDiv = document.createElement("div");
+        optsDiv.className = "options";
+
+        q.options.forEach((opt, optIndex) => {
+          const label = document.createElement("label");
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = "q" + (index + 1);
+          input.value = ["A","B","C","D"][optIndex];
+
+          label.appendChild(input);
+          label.appendChild(document.createTextNode(" " + opt));
+          optsDiv.appendChild(label);
+        });
+
+        qDiv.appendChild(optsDiv);
+
+        const fb = document.createElement("div");
+        fb.className = "feedback";
+        fb.textContent = "";
+        qDiv.appendChild(fb);
+
+        quizContainer.appendChild(qDiv);
+      });
+    }
+
+    function updateTimerText() {
+      timerDiv.textContent = "Time left: " + timeLeft + " s";
+    }
+
+    function startTimer() {
+      timeLeft = TIME_LIMIT;
+      updateTimerText();
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(() => {
+        timeLeft--;
+        updateTimerText();
+        if (timeLeft <= 0) {
+          clearInterval(timerId);
+          timerId = null;
+          timeLeft = 0;
+          updateTimerText();
+          checkScore(true); // auto submit when time is up
+        }
+      }, 1000);
+    }
+
+    function checkScore(auto = false) {
+      let score = 0;
+      const total = questions.length;
+
+      document.querySelectorAll(".question").forEach((qDiv, index) => {
+        const name = "q" + (index + 1);
+        const selected = document.querySelector(`input[name="${name}"]:checked`);
+        const fb = qDiv.querySelector(".feedback");
+        qDiv.classList.remove("correct", "incorrect");
+
+        if (!selected) {
+          fb.textContent = "未作答。正確答案：" + answers[index];
+          return;
+        }
+
+        if (selected.value === answers[index]) {
+          score++;
+          qDiv.classList.add("correct");
+          fb.textContent = "答對！";
+        } else {
+          qDiv.classList.add("incorrect");
+          fb.textContent = "答錯。你的答案：" + selected.value + "，正確答案：" + answers[index];
+        }
+      });
+
+      resultDiv.textContent = "你的分數： " + score + " / " + total + " 題" + (auto ? "（時間到自動交卷）" : "");
+
+      // after submit, disable choices
+      document.querySelectorAll('input[type="radio"]').forEach(input => {
+        input.disabled = true;
+      });
+      checkBtn.disabled = true;
+      startBtn.disabled = true;
+      resetBtn.disabled = false;
+
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function resetQuiz() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      quizStarted = false;
+      timeLeft = TIME_LIMIT;
+      updateTimerText();
+      resultDiv.textContent = "";
+      quizContainer.style.display = "none";
+      quizContainer.innerHTML = "";
+
+      startBtn.disabled = false;
+      checkBtn.disabled = true;
+      resetBtn.disabled = true;
+    }
+
+    function startQuizFunc() {
+      quizStarted = true;
+      renderQuiz();
+      quizContainer.style.display = "block";
+      // enable radios
+      document.querySelectorAll('input[type="radio"]').forEach(input => {
+        input.disabled = false;
+      });
+      startTimer();
+      startBtn.disabled = true;
+      checkBtn.disabled = false;
+      resetBtn.disabled = false;
+      resultDiv.textContent = "";
+    }
+
+    startBtn.addEventListener("click", startQuizFunc);
+    checkBtn.addEventListener("click", () => checkScore(false));
+    resetBtn.addEventListener("click", resetQuiz);
+
+    // 初始顯示
+    updateTimerText();
+  </script>
+</body>
+</html>
